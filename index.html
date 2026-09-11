@@ -1,0 +1,1693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>String Literal Escape Auditor</title>
+<meta name="description" content="Paste one string literal with its quotes. See it evaluated at once under six escape grammars: JavaScript strict, JavaScript sloppy, JSON, Python, PowerShell and POSIX shell.">
+<link rel="canonical" href="https://0xelitesystem.github.io/string-literal-escape-auditor/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="String Literal Escape Auditor">
+<meta property="og:description" content="Paste one string literal with its quotes. See it evaluated at once under six escape grammars: JavaScript strict, JavaScript sloppy, JSON, Python, PowerShell and POSIX shell.">
+<meta property="og:url" content="https://0xelitesystem.github.io/string-literal-escape-auditor/">
+<script type="application/ld+json">
+{"@context": "https://schema.org","@type": "SoftwareApplication","name": "String Literal Escape Auditor","applicationCategory": "DeveloperApplication","operatingSystem": "Any (browser)","offers": {"@type": "Offer","price": "0","priceCurrency": "USD"},"url": "https://0xelitesystem.github.io/string-literal-escape-auditor/","author": {"@type": "Person","name": "0xelitesystem","url": "https://elitesystem.ai"}}
+</script>
+<style>
+/*
+  PALETTE CONTRAST AUDIT, computed by arithmetic over the WCAG 2.x relative
+  luminance formula, every text token against every background token, in BOTH
+  themes, whether or not the page currently paints that pair. Semantic tokens
+  only paint once a finding exists, so a render check would never measure them.
+
+  LIGHT backgrounds: --bg #f6f6f2  --surface #ffffff  --code-bg #eeece5
+                     --hl #fbeed8  --pill-bg #e6e2f2
+    --ink      #14181d   14.03 to 17.82 : 1
+    --ink-soft #3a444f    7.80 to  9.91 : 1
+    --accent   #0a4f86    6.68 to  8.48 : 1
+    --accent-2 #8a4d00    5.26 to  6.68 : 1
+    --ok       #0f5a2c    6.56 to  8.34 : 1
+    --warn     #8a4d00    5.26 to  6.68 : 1
+    --err      #a82d14    5.42 to  6.88 : 1
+    --info     #0a4f86    6.68 to  8.48 : 1
+    button label #ffffff on --accent fill  8.48 : 1
+    WORST LIGHT TEXT PAIR: --accent-2 on --pill-bg = 5.26 : 1
+
+  DARK backgrounds:  --bg #0f1319  --surface #161c24  --code-bg #0a0e13
+                     --hl #2d2415  --pill-bg #232036
+    --ink      #eef2f7   13.59 to 17.21 : 1
+    --ink-soft #b6c2cf    8.44 to 10.70 : 1
+    --accent   #8cc6ff    8.46 to 10.72 : 1
+    --accent-2 #f0b45c    8.28 to 10.49 : 1
+    --ok       #79dd9c    9.19 to 11.64 : 1
+    --warn     #f0b45c    8.28 to 10.49 : 1
+    --err      #ffa08c    7.75 to  9.82 : 1
+    --info     #8cc6ff    8.46 to 10.72 : 1
+    button label #0f1319 on --accent fill 10.32 : 1
+    WORST DARK TEXT PAIR: --err on --hl = 7.75 : 1
+
+  Every pair above clears WCAG AA body text at 4.5:1. The lowest number
+  anywhere in either theme is 5.26 : 1.
+
+  --rule is a BORDER token and is never used as a text colour. It is held to
+  the 3:1 non-text bar instead: light #79818b measures 3.10 to 3.94 : 1 and
+  dark #63718a measures 3.10 to 3.93 : 1 against the five backgrounds above.
+
+  Highlight rows are opaque tokens, not translucent overlays, so the numbers
+  above are the numbers that paint. Nothing has to be composited to trust them.
+*/
+:root {
+  --bg: #f6f6f2;
+  --surface: #ffffff;
+  --code-bg: #eeece5;
+  --hl: #fbeed8;
+  --pill-bg: #e6e2f2;
+  --ink: #14181d;
+  --ink-soft: #3a444f;
+  --rule: #79818b;
+  --accent: #0a4f86;
+  --accent-2: #8a4d00;
+  --ok: #0f5a2c;
+  --warn: #8a4d00;
+  --err: #a82d14;
+  --info: #0a4f86;
+  --btn-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1319;
+    --surface: #161c24;
+    --code-bg: #0a0e13;
+    --hl: #2d2415;
+    --pill-bg: #232036;
+    --ink: #eef2f7;
+    --ink-soft: #b6c2cf;
+    --rule: #63718a;
+    --accent: #8cc6ff;
+    --accent-2: #f0b45c;
+    --ok: #79dd9c;
+    --warn: #f0b45c;
+    --err: #ffa08c;
+    --info: #8cc6ff;
+    --btn-ink: #0f1319;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1319;
+  --surface: #161c24;
+  --code-bg: #0a0e13;
+  --hl: #2d2415;
+  --pill-bg: #232036;
+  --ink: #eef2f7;
+  --ink-soft: #b6c2cf;
+  --rule: #63718a;
+  --accent: #8cc6ff;
+  --accent-2: #f0b45c;
+  --ok: #79dd9c;
+  --warn: #f0b45c;
+  --err: #ffa08c;
+  --info: #8cc6ff;
+  --btn-ink: #0f1319;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: baseline; justify-content: space-between; border-bottom: 2px solid var(--accent); padding-bottom: 0.85rem; }
+h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; color: var(--accent); }
+h2 { font-size: 1.1rem; margin: 2rem 0 0.6rem; }
+h3 { font-size: 0.95rem; margin: 1.2rem 0 0.4rem; }
+p { margin: 0.6rem 0; }
+code, kbd, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+code { background: var(--code-bg); padding: 0.1em 0.32em; border-radius: 2px; font-size: 0.88em; }
+a { color: var(--accent); }
+.thesis { font-size: 1.02rem; margin: 1.1rem 0 0.4rem; max-width: 74ch; }
+.thesis strong { color: var(--accent-2); }
+.sub { color: var(--ink-soft); font-size: 0.92rem; max-width: 80ch; }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 1rem; margin: 1rem 0; }
+label.field { display: block; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 0.4rem; }
+textarea {
+  width: 100%; min-height: 92px; resize: vertical;
+  background: var(--code-bg); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 3px;
+  padding: 0.65rem 0.7rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.95rem; line-height: 1.5;
+}
+textarea:focus-visible, button:focus-visible, .scroller:focus-visible, a:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; align-items: center; }
+button {
+  font: inherit; font-size: 0.88rem; padding: 0.45rem 0.9rem; cursor: pointer;
+  background: var(--surface); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 3px;
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--btn-ink); border-color: var(--accent); font-weight: 600; }
+.hint { color: var(--ink-soft); font-size: 0.84rem; }
+.banner { border-left: 4px solid var(--info); background: var(--surface); border-radius: 3px; padding: 0.6rem 0.8rem; margin: 0.8rem 0; font-size: 0.9rem; }
+.banner.warn { border-left-color: var(--warn); }
+.banner.err { border-left-color: var(--err); }
+.banner.ok { border-left-color: var(--ok); }
+.banner b { color: var(--ink); }
+.summary { font-size: 1rem; font-weight: 600; margin: 0.9rem 0 0.2rem; }
+.scroller { overflow-x: auto; border: 1px solid var(--rule); border-radius: 3px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.84rem; }
+caption { text-align: left; padding: 0.55rem 0.7rem; color: var(--ink-soft); font-size: 0.84rem; border-bottom: 1px solid var(--rule); }
+th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { position: sticky; top: 0; background: var(--surface); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--ink-soft); }
+tbody th { font-weight: 600; white-space: nowrap; }
+tr.disagree td, tr.disagree th { background: var(--hl); }
+.tag { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.tag.pass { color: var(--ok); }
+.tag.trans { color: var(--accent-2); }
+.tag.warn { color: var(--warn); }
+.tag.err { color: var(--err); }
+.tag.scope { color: var(--info); }
+.pill {
+  display: inline-block; background: var(--pill-bg); color: var(--accent-2);
+  border: 1px solid var(--rule); border-radius: 3px;
+  padding: 0 0.3em; margin: 0 0.25em 0.2em 0; font-size: 0.78rem; font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: nowrap;
+}
+.cp {
+  display: inline-block; margin: 0 0.25em 0.2em 0; padding: 0 0.3em;
+  border: 1px solid var(--rule); border-radius: 3px; background: var(--bg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem; white-space: nowrap;
+}
+.src { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+.note { color: var(--ink-soft); font-size: 0.8rem; display: block; margin-top: 0.15rem; max-width: 62ch; }
+.hostcard { border: 1px solid var(--rule); border-radius: 4px; margin: 0.9rem 0; background: var(--surface); }
+.hosthead { padding: 0.7rem 0.85rem; border-bottom: 1px solid var(--rule); }
+.hosthead h3 { margin: 0 0 0.15rem; font-size: 0.98rem; }
+.hostmeta { font-size: 0.83rem; color: var(--ink-soft); }
+.verdictline { font-size: 0.9rem; margin-top: 0.3rem; }
+ul.legend { list-style: none; padding: 0; margin: 0.5rem 0 0; font-size: 0.86rem; }
+ul.legend li { margin: 0.22rem 0; }
+ol.steps { margin: 0.4rem 0 0.4rem 1.1rem; padding: 0; font-size: 0.92rem; }
+ol.steps li { margin: 0.25rem 0; }
+.srcs { font-size: 0.86rem; }
+.srcs li { margin: 0.35rem 0; }
+.srcs .u { color: var(--ink-soft); word-break: break-all; }
+footer { margin-top: 2.5rem; border-top: 1px solid var(--rule); padding-top: 1rem; font-size: 0.86rem; color: var(--ink-soft); }
+.testline { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; margin: 0.1rem 0; }
+.testline.bad { color: var(--err); }
+.testline.good { color: var(--ok); }
+.testline.ctl { color: var(--warn); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>String Literal Escape Auditor</h1>
+  <button id="themeBtn" type="button">Theme: system</button>
+</header>
+
+<p class="thesis">A syntax check is not an evaluation. <strong>The escapes that change a value in silence outnumber the ones that raise.</strong></p>
+
+<p class="sub">Paste one string literal exactly as it appears in source, quote characters and all. The page evaluates the same bytes under six escape grammars at once and shows, per source span, what each one produces and where they disagree. Nothing is sent anywhere and no interpreter is invoked: the grammars are implemented here, because handing the bytes to the browser's own parser would collapse two of the columns into one.</p>
+
+<p class="sub">Three sibling tools ask the same question about other shapes. <b>unicode-character-inspector</b> emits the JavaScript, HTML and CSS escape forms for a character, which is the encode direction on text that has already been decoded; this tool runs the decode direction, taking a source literal and evaluating its escape sequences into characters. <b>json-precision-auditor</b> asks it about number literals: which ones change value when a parser reads them, including the ones that re-print byte for byte identical to what you pasted. <b>yaml-type-coercion-auditor</b> asks it about YAML scalars: which ones resolve to a different type, or a different value, depending on which parser reads the file.</p>
+
+<div class="card">
+  <label class="field" for="input">String literal, including its surrounding quote characters</label>
+  <textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="inputHelp"></textarea>
+  <p class="hint" id="inputHelp">Pasting is taken verbatim as plain text. Nothing is decoded, normalised or trimmed before the grammars see it. Input is capped at 20,000 characters.</p>
+  <div class="row">
+    <button id="runBtn" type="button" class="primary">Evaluate</button>
+    <button id="exampleBtn" type="button">Reload the example</button>
+    <button id="clearBtn" type="button">Clear</button>
+    <button id="testBtn" type="button">Run self test</button>
+  </div>
+</div>
+
+<div id="advisories" aria-live="polite"></div>
+<p class="summary" id="summary" role="status"></p>
+
+<h2>Cross host disagreement matrix</h2>
+<p class="sub">One row per source span, in source order. A row is marked <b>hosts disagree</b> in text as well as by shading whenever the six columns do not all produce the same result. Positions count from zero at the first character inside the quotes. The JSON column's error messages are the one exception, and they say so: a JSON parser counts the opening quotation mark as position 0, so those numbers run one ahead of every other position on this page.</p>
+<p class="sub">Six columns for five hosts: PowerShell and POSIX shell are one host slot, split into two columns because they do not always agree. Doubling a backslash separates them, for instance, since POSIX treats <code>\\</code> as an escape and PowerShell does not. In the summary line above, a <b>distinct outcome</b> means either one resulting code point sequence, or one refusal counted by the reason the host gives for it.</p>
+<div class="scroller" id="matrixWrap" tabindex="0" role="region" aria-label="Cross host disagreement matrix, scrollable"></div>
+
+<h2>Per host evaluation</h2>
+<ul class="legend">
+  <li><span class="tag pass">identity passthrough</span> the source bytes survive unchanged, backslash and all.</li>
+  <li><span class="tag trans">silently transformed</span> the value changed and the host said nothing. This is the dangerous class.</li>
+  <li><span class="tag warn">diagnostic emitted</span> the host produced a value and also complained.</li>
+  <li><span class="tag err">parse error</span> the host refuses the literal.</li>
+  <li><span class="tag scope">out of scope</span> not a host verdict. This tool declines to compute the value and says why.</li>
+</ul>
+<p class="sub">A resulting control character is never rendered as itself. It appears as a bordered pill naming its code point, so an invisible result stays visible. JavaScript, JSON and PowerShell strings are UTF-16, so those columns report a code point count and a code unit count separately, and a code unit in the surrogate range that has no partner is read out as a code unit and labelled a lone surrogate rather than being folded into a neighbour. Python holds unpaired surrogates as they are, which is why a surrogate pair written as two <code>\u</code> escapes is one code point in JavaScript and two in Python.</p>
+<div id="hosts"></div>
+
+<h2>Self test</h2>
+<p class="sub">The fixtures below are compared against values recorded from real interpreters. The run always includes one <b>positive control</b>, an assertion written to fail on purpose, so a self test that silently stops running is visible instead of invisible.</p>
+<div id="testOut" class="card" aria-live="polite"><p class="hint">Not run yet. Use the Run self test button.</p></div>
+
+<h2>How each column is decided</h2>
+<ol class="steps">
+  <li>Strip exactly one matched pair of surrounding quote characters and remember which kind it was. If there is no matched pair the whole input is treated as content and an advisory says so.</li>
+  <li>Split the content into spans once. A span is either a run of ordinary characters or a candidate escape beginning at a backslash. Every column is indexed by the same source positions, so the matrix rows line up by construction.</li>
+  <li>Each column applies its own grammar table to the same bytes and reports, per item, the source span, the resulting code points and exactly one verdict.</li>
+  <li>A column that hits a parse error keeps walking so you can see where the refusal happened and what followed it. Its summary still reads as a hard refusal, never as a partial result.</li>
+</ol>
+
+<h2>Grammar sources</h2>
+<p class="sub">Behaviour was reimplemented from these published specifications and checked against real interpreters. No code is reproduced here. This project is independent and unaffiliated with any of the vendors, standards bodies or projects named on this page.</p>
+<ul class="srcs">
+  <li><b>JavaScript, both modes.</b> ECMA-262, clause 12.9.4 String Literals, productions StringLiteral, EscapeSequence, CharacterEscapeSequence, SingleEscapeCharacter, NonEscapeCharacter, HexEscapeSequence, UnicodeEscapeSequence, LineContinuation, and the legacy productions LegacyOctalEscapeSequence and NonOctalDecimalEscapeSequence, whose Early Error in 12.9.4.1 reads "It is a Syntax Error if IsStrict(this production) is true." Single character escapes come from Table 33, String Single Character Escape Sequences. The legacy octal syntax was historically Annex B; the specification page carries <code>oldids=sec-additional-syntax-string-literals</code> on clause 12.9.4, which is how the two anchors now resolve to one clause.<br><span class="u mono">https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-literals-string-literals</span></li>
+  <li><b>JSON.</b> RFC 8259 section 7, Strings, which is also STD 90. Two character escapes are the closed set <code>\" \\ \/ \b \f \n \r \t</code>, plus <code>\u</code> with exactly four hexadecimal digits. The section states that all Unicode characters may be placed within the quotation marks "except for the characters that MUST be escaped: quotation mark, reverse solidus, and the control characters (U+0000 through U+001F)."<br><span class="u mono">https://www.rfc-editor.org/rfc/rfc8259</span></li>
+  <li><b>Python.</b> The Python language reference, String and Bytes literals, escape sequences. The reference states "Unlike in Standard C, exactly two hex digits are required" for <code>\xhh</code>, and "Exactly four digits are required for \u; exactly eight digits are required for \U." It also records that since version 3.12 unrecognized escape sequences produce a SyntaxWarning, and that "In a future Python version they will raise a SyntaxError."<br><span class="u mono">https://docs.python.org/3/reference/lexical_analysis.html#escape-sequences</span></li>
+  <li><b>PowerShell.</b> about_Special_Characters. "Escape sequences begin with the backtick character, known as the grave accent (ASCII 96), and are case-sensitive." Backslash has no escaping role at all in a PowerShell string.<br><span class="u mono">https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_special_characters</span></li>
+  <li><b>POSIX shell.</b> The Open Group Base Specifications Issue 8, IEEE Std 1003.1-2024, section 2.2.3 Double-Quotes. Inside double quotes the backslash retains its special meaning as an escape character only before a dollar sign, a backtick, a double quote, another backslash or a newline. Before anything else both characters are kept.<br><span class="u mono">https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html</span></li>
+</ul>
+
+<footer>
+  <p>Everything on this page runs in your browser. No network call of any kind is made, so nothing you paste can leave your machine. Single file, no build step, no dependencies. MIT licensed.</p>
+  <p><a href="https://github.com/0xelitesystem/string-literal-escape-auditor">Source on GitHub</a> &middot; <a href="https://elitesystem.ai">elitesystem.ai</a></p>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var BSLASH = "\\";
+  var CAP = 20000;
+  var MAX_ROWS = 400;
+
+  /* ------------------------------------------------------------------ */
+  /* verdicts                                                            */
+  /* ------------------------------------------------------------------ */
+  var V = {
+    PASS:  { key: "PASS",  cls: "pass",  label: "identity passthrough" },
+    TRANS: { key: "TRANS", cls: "trans", label: "silently transformed" },
+    WARN:  { key: "WARN",  cls: "warn",  label: "diagnostic emitted" },
+    ERR:   { key: "ERR",   cls: "err",   label: "parse error" },
+    SCOPE: { key: "SCOPE", cls: "scope", label: "out of scope" }
+  };
+
+  /* short names for the control characters, so an invisible result is
+     never rendered as itself. */
+  var C0 = ["NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL", "BS", "HT",
+            "LF", "VT", "FF", "CR", "SO", "SI", "DLE", "DC1", "DC2", "DC3",
+            "DC4", "NAK", "SYN", "ETB", "CAN", "EM", "SUB", "ESC", "FS", "GS",
+            "RS", "US"];
+  var C1NAME = { 0x7f: "DEL", 0xa0: "NBSP", 0x2028: "LS", 0x2029: "PS", 0xfeff: "BOM" };
+
+  function isControl(cp) {
+    return cp < 0x20 || cp === 0x7f || (cp >= 0x80 && cp <= 0x9f) ||
+           cp === 0x2028 || cp === 0x2029 || cp === 0xfeff || cp === 0xa0;
+  }
+  function shortName(cp) {
+    if (cp < 0x20) { return C0[cp]; }
+    if (C1NAME[cp]) { return C1NAME[cp]; }
+    if (cp >= 0x80 && cp <= 0x9f) { return "C1"; }
+    return "";
+  }
+  function hex(cp) {
+    var s = cp.toString(16).toUpperCase();
+    while (s.length < 4) { s = "0" + s; }
+    return s;
+  }
+  function isHexDigit(c) {
+    return (c >= "0" && c <= "9") || (c >= "a" && c <= "f") || (c >= "A" && c <= "F");
+  }
+  function isOctDigit(c) { return c >= "0" && c <= "7"; }
+  function isDecDigit(c) { return c >= "0" && c <= "9"; }
+  function isLineTerm(c) {
+    if (!c) { return false; }
+    var cp = c.charCodeAt(0);
+    /* LF, CR, LINE SEPARATOR U+2028, PARAGRAPH SEPARATOR U+2029 */
+    return cp === 0x0a || cp === 0x0d || cp === 0x2028 || cp === 0x2029;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* intake                                                              */
+  /* ------------------------------------------------------------------ */
+  function intake(raw) {
+    var truncated = false;
+    var text = raw;
+    if (text.length > CAP) { text = text.slice(0, CAP); truncated = true; }
+    var quote = null;
+    var content = text;
+    if (text.length >= 2) {
+      var f = text.charAt(0);
+      var l = text.charAt(text.length - 1);
+      if ((f === '"' || f === "'") && l === f) {
+        quote = f;
+        content = text.slice(1, text.length - 1);
+      }
+    }
+    return { raw: text, content: content, quote: quote, truncated: truncated };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* one shared span list, used to index every column                    */
+  /* ------------------------------------------------------------------ */
+  function tokenize(content) {
+    var spans = [];
+    var i = 0;
+    var n = content.length;
+    while (i < n) {
+      if (content.charAt(i) === BSLASH) {
+        var j = i + 1;
+        if (j < n && content.charAt(j) === BSLASH) {
+          j = j + 1;
+        } else {
+          while (j < n && content.charAt(j) !== BSLASH) { j = j + 1; }
+        }
+        spans.push({ start: i, end: j, text: content.slice(i, j), escape: true });
+        i = j;
+      } else {
+        var k = i;
+        while (k < n && content.charAt(k) !== BSLASH) { k = k + 1; }
+        spans.push({ start: i, end: k, text: content.slice(i, k), escape: false });
+        i = k;
+      }
+    }
+    return spans;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* the shared scanner. One walker, six grammar tables.                 */
+  /* ------------------------------------------------------------------ */
+  /* Which quote character delimits the literal under test. An unescaped
+     copy of it inside the content closes the literal early, which is a real
+     refusal in every host that uses that delimiter. Set once per evaluation.
+     When no matched pair was found, every column assumes a double quote. */
+  var DELIM = '"';
+
+  function item(start, end, text, units, verdict, note) {
+    return { start: start, end: end, text: text, units: units, verdict: verdict, note: note || "" };
+  }
+
+  /* default ordinary reader: one code point, unchanged. */
+  function ordinaryDefault(content, i) {
+    var cp = content.codePointAt(i);
+    var len = cp > 0xffff ? 2 : 1;
+    return item(i, i + len, content.substr(i, len), [cp], V.PASS, "");
+  }
+
+  function walk(content, g) {
+    var out = { items: [], fatal: null, host: g };
+    var i = 0;
+    var n = content.length;
+    var guard = 0;
+    while (i < n && guard <= CAP + 8) {
+      guard = guard + 1;
+      var r;
+      var c = content.charAt(i);
+      if (c === g.escChar) {
+        r = g.readEscape(content, i);
+      } else if (g.readOrdinary) {
+        r = g.readOrdinary(content, i);
+      } else {
+        r = ordinaryDefault(content, i);
+      }
+      if (r.end <= i) { r.end = i + 1; }
+      if (r.verdict === V.ERR && !out.fatal) {
+        out.fatal = { at: r.start, message: r.note };
+      }
+      if (out.fatal && r.start > out.fatal.at) { r.afterFatal = true; }
+      out.items.push(r);
+      i = r.end;
+    }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* JavaScript, one table, two modes                                    */
+  /* ------------------------------------------------------------------ */
+  var JS_SINGLE = { "'": 0x27, '"': 0x22, "\\": 0x5c, "b": 0x08, "f": 0x0c,
+                    "n": 0x0a, "r": 0x0d, "t": 0x09, "v": 0x0b };
+
+  function jsEscape(content, i, strict) {
+    var n = content.length;
+    if (i + 1 >= n) {
+      return item(i, i + 1, BSLASH, [], V.ERR,
+        "Dangling backslash. The escape sequence has no character to escape, so the literal is unterminated.");
+    }
+    var c = content.charAt(i + 1);
+
+    if (isLineTerm(c)) {
+      var len = (c === "\r" && content.charAt(i + 2) === "\n") ? 3 : 2;
+      return item(i, i + len, content.slice(i, i + len), [], V.TRANS,
+        "LineContinuation. Produces no characters at all.");
+    }
+    if (Object.prototype.hasOwnProperty.call(JS_SINGLE, c)) {
+      return item(i, i + 2, BSLASH + c, [JS_SINGLE[c]], V.TRANS,
+        "SingleEscapeCharacter, ECMA-262 Table 33.");
+    }
+    if (c === "x") {
+      var h = content.substr(i + 2, 2);
+      if (h.length === 2 && isHexDigit(h.charAt(0)) && isHexDigit(h.charAt(1))) {
+        return item(i, i + 4, content.slice(i, i + 4), [parseInt(h, 16)], V.TRANS,
+          "HexEscapeSequence.");
+      }
+      return item(i, i + 2, content.slice(i, i + 2), [], V.ERR,
+        "Invalid hexadecimal escape sequence. HexEscapeSequence requires exactly 2 hex digits.");
+    }
+    if (c === "u") {
+      if (content.charAt(i + 2) === "{") {
+        var k = i + 3;
+        var digits = "";
+        while (k < n && content.charAt(k) !== "}" && digits.length <= 7) {
+          if (!isHexDigit(content.charAt(k))) { break; }
+          digits = digits + content.charAt(k);
+          k = k + 1;
+        }
+        if (content.charAt(k) === "}" && digits.length >= 1 && digits.length <= 6) {
+          var val = parseInt(digits, 16);
+          if (val > 0x10ffff) {
+            return item(i, k + 1, content.slice(i, k + 1), [], V.ERR,
+              "Undefined Unicode code-point. UnicodeEscapeSequence with braces caps at 10FFFF.");
+          }
+          var units = [];
+          if (val > 0xffff) {
+            var v2 = val - 0x10000;
+            units = [0xd800 + (v2 >> 10), 0xdc00 + (v2 & 0x3ff)];
+          } else {
+            units = [val];
+          }
+          return item(i, k + 1, content.slice(i, k + 1), units, V.TRANS,
+            "UnicodeEscapeSequence, braced form.");
+        }
+        return item(i, i + 2, content.slice(i, i + 2), [], V.ERR,
+          "Invalid Unicode escape sequence. The braced form takes 1 to 6 hex digits and a closing brace.");
+      }
+      var h4 = content.substr(i + 2, 4);
+      var good = h4.length === 4;
+      var q;
+      for (q = 0; good && q < 4; q = q + 1) {
+        if (!isHexDigit(h4.charAt(q))) { good = false; }
+      }
+      if (good) {
+        return item(i, i + 6, content.slice(i, i + 6), [parseInt(h4, 16)], V.TRANS,
+          "UnicodeEscapeSequence, Hex4Digits. The result is a UTF-16 code unit.");
+      }
+      return item(i, i + 2, content.slice(i, i + 2), [], V.ERR,
+        "Invalid Unicode escape sequence. Hex4Digits requires exactly 4 hex digits.");
+    }
+    if (c === "0" && !isDecDigit(content.charAt(i + 2))) {
+      return item(i, i + 2, BSLASH + "0", [0], V.TRANS,
+        "The \\0 production, legal in strict mode because it is not followed by a decimal digit.");
+    }
+    if (c === "8" || c === "9") {
+      if (strict) {
+        return item(i, i + 2, BSLASH + c, [], V.ERR,
+          "NonOctalDecimalEscapeSequence. \\8 and \\9 are a Syntax Error in strict mode and in modules.");
+      }
+      return item(i, i + 2, BSLASH + c, [c.charCodeAt(0)], V.TRANS,
+        "NonOctalDecimalEscapeSequence. The backslash is dropped with no diagnostic.");
+    }
+    if (isOctDigit(c)) {
+      var maxLen = (c >= "0" && c <= "3") ? 3 : 2;
+      var oct = "";
+      var p = i + 1;
+      while (p < n && oct.length < maxLen && isOctDigit(content.charAt(p))) {
+        oct = oct + content.charAt(p);
+        p = p + 1;
+      }
+      if (strict) {
+        return item(i, i + 1 + oct.length, content.slice(i, i + 1 + oct.length), [], V.ERR,
+          "LegacyOctalEscapeSequence. Octal escape sequences are a Syntax Error in strict mode and in modules.");
+      }
+      return item(i, i + 1 + oct.length, content.slice(i, i + 1 + oct.length),
+        [parseInt(oct, 8)], V.TRANS,
+        "LegacyOctalEscapeSequence, Annex B legacy syntax. Accepted in sloppy mode with no diagnostic.");
+    }
+    var cp = content.codePointAt(i + 1);
+    var clen = cp > 0xffff ? 2 : 1;
+    return item(i, i + 1 + clen, content.slice(i, i + 1 + clen), [cp], V.TRANS,
+      "NonEscapeCharacter. The backslash is dropped and the character stands for itself, with no diagnostic of any kind.");
+  }
+
+  function jsOrdinary(content, i) {
+    var c = content.charAt(i);
+    if (c === DELIM) {
+      return item(i, i + 1, c, [], V.ERR,
+        "This quotation mark closes the literal. Inside a literal delimited by this character it has to be escaped.");
+    }
+    if (isLineTerm(c) && (c === "\n" || c === "\r")) {
+      return item(i, i + 1, c, [c.charCodeAt(0)], V.WARN,
+        "A raw line terminator cannot appear in a quoted string literal. JavaScript accepts it only inside a template literal.");
+    }
+    return ordinaryDefault(content, i);
+  }
+
+  var HOST_JSM = {
+    id: "jsm",
+    label: "JavaScript, strict mode / ES module",
+    note: "ECMA-262 clause 12.9.4 with the 12.9.4.1 Early Errors applied.",
+    stamp: "",
+    escChar: BSLASH,
+    utf16: true,
+    readOrdinary: jsOrdinary,
+    readEscape: function (content, i) { return jsEscape(content, i, true); }
+  };
+  var HOST_JSS = {
+    id: "jss",
+    label: "JavaScript, sloppy mode / CommonJS script",
+    note: "Same table as the module column. The two differ only on the legacy octal and \\8 \\9 branches.",
+    stamp: "",
+    escChar: BSLASH,
+    utf16: true,
+    readOrdinary: jsOrdinary,
+    readEscape: function (content, i) { return jsEscape(content, i, false); }
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* JSON, RFC 8259 section 7                                            */
+  /* ------------------------------------------------------------------ */
+  var JSON_SET = { '"': 0x22, "\\": 0x5c, "/": 0x2f, "b": 0x08, "f": 0x0c,
+                   "n": 0x0a, "r": 0x0d, "t": 0x09 };
+
+  var HOST_JSON = {
+    id: "json",
+    label: "JSON, RFC 8259 section 7",
+    note: "A closed escape set. Anything outside it is a parse error, and the error carries a position. Positions in these messages count the opening quotation mark as position 0, the frame a real JSON parser reports in, so they are one higher than the source positions in the span column and in the matrix.",
+    stamp: "",
+    escChar: BSLASH,
+    utf16: true,
+    readOrdinary: function (content, i) {
+      var cp = content.codePointAt(i);
+      var len = cp > 0xffff ? 2 : 1;
+      if (cp < 0x20) {
+        return item(i, i + 1, content.charAt(i), [], V.ERR,
+          "Bad control character in string literal. RFC 8259 section 7 requires U+0000 to U+001F to be escaped.");
+      }
+      if (cp === 0x22) {
+        return item(i, i + 1, '"', [], V.ERR,
+          "Unescaped quotation mark. RFC 8259 section 7 requires it to be escaped as \\\".");
+      }
+      return item(i, i + len, content.substr(i, len), [cp], V.PASS, "");
+    },
+    readEscape: function (content, i) {
+      var n = content.length;
+      if (i + 1 >= n) {
+        return item(i, i + 1, BSLASH, [], V.ERR,
+          "Unterminated string. The backslash escapes the closing quotation mark.");
+      }
+      var c = content.charAt(i + 1);
+      if (Object.prototype.hasOwnProperty.call(JSON_SET, c)) {
+        return item(i, i + 2, BSLASH + c, [JSON_SET[c]], V.TRANS,
+          "One of the eight two-character escapes in RFC 8259 section 7.");
+      }
+      if (c === "u") {
+        var h4 = content.substr(i + 2, 4);
+        var good = h4.length === 4;
+        var q;
+        var bad = i + 2;
+        for (q = 0; q < h4.length; q = q + 1) {
+          if (!isHexDigit(h4.charAt(q))) { good = false; bad = i + 2 + q; break; }
+        }
+        if (h4.length < 4 && good) { bad = i + 2 + h4.length; good = false; }
+        if (good) {
+          return item(i, i + 6, content.slice(i, i + 6), [parseInt(h4, 16)], V.TRANS,
+            "\\u with exactly four hexadecimal digits, the only numeric escape RFC 8259 allows.");
+        }
+        return item(i, i + 2, content.slice(i, i + 2), [], V.ERR,
+          "Bad Unicode escape. RFC 8259 section 7 requires exactly four hexadecimal digits after \\u. First offending character at source position " + posOf(bad) + ", counting the opening quotation mark as position 0.");
+      }
+      return item(i, i + 2, BSLASH + c, [], V.ERR,
+        "Bad escaped character. RFC 8259 section 7 allows only \\\" \\\\ \\/ \\b \\f \\n \\r \\t and \\uXXXX. Offending character at source position " + posOf(i + 1) + ", counting the opening quotation mark as position 0.");
+    }
+  };
+
+  /* JSON positions are reported into the whole literal, counting the opening
+     quotation mark as position 0, which is how a JSON parser sees the text. */
+  var POS_OFFSET = 1;
+  function posOf(contentIndex) { return contentIndex + POS_OFFSET; }
+
+  /* ------------------------------------------------------------------ */
+  /* Python                                                              */
+  /* ------------------------------------------------------------------ */
+  var PY_SINGLE = { "\\": 0x5c, "'": 0x27, '"': 0x22, "a": 0x07, "b": 0x08,
+                    "f": 0x0c, "n": 0x0a, "r": 0x0d, "t": 0x09, "v": 0x0b };
+  var PY_OPERAND = { "x": 2, "u": 4, "U": 8 };
+  var PY_SHAPE = { "x": "\\xXX", "u": "\\uXXXX", "U": "\\UXXXXXXXX" };
+
+  var HOST_PY = {
+    id: "py",
+    label: "Python 3.14.7, behavior verified 2026-09-09",
+    note: "Three verdict classes, not two. A recognized escape prefix with a missing operand is a hard SyntaxError at compile time, a recognized escape is a silent transform, and only a genuinely unrecognized escape warns and keeps its backslash.",
+    stamp: "This is the one column with a decay mechanism. The interpreter's own warning text reads \"Such sequences will not work in the future,\" and the language reference records the stated direction: unrecognized escape sequences produce a SyntaxWarning today and will raise a SyntaxError in a future Python version. The other five columns cite frozen specifications and carry no version stamp.",
+    escChar: BSLASH,
+    utf16: false,
+    readOrdinary: function (content, i) {
+      var c = content.charAt(i);
+      if (c === DELIM) {
+        return item(i, i + 1, c, [], V.ERR,
+          "This quotation mark closes the literal. Inside a literal delimited by this character it has to be escaped.");
+      }
+      if (c === "\n" || c === "\r") {
+        return item(i, i + 1, c, [c.charCodeAt(0)], V.WARN,
+          "A raw line terminator cannot appear in a single-quoted or double-quoted literal. Python accepts it only inside a triple-quoted string.");
+      }
+      return ordinaryDefault(content, i);
+    },
+    readEscape: function (content, i) {
+      var n = content.length;
+      if (i + 1 >= n) {
+        return item(i, i + 1, BSLASH, [], V.ERR,
+          "Unterminated string literal. A backslash cannot be the last character of a literal.");
+      }
+      var c = content.charAt(i + 1);
+
+      /* 1. recognized operand escapes. A missing or malformed operand is a
+            hard SyntaxError, not a warning. */
+      if (Object.prototype.hasOwnProperty.call(PY_OPERAND, c)) {
+        var need = PY_OPERAND[c];
+        var digits = "";
+        var p = i + 2;
+        while (p < n && digits.length < need && isHexDigit(content.charAt(p))) {
+          digits = digits + content.charAt(p);
+          p = p + 1;
+        }
+        if (digits.length === need) {
+          var val = parseInt(digits, 16);
+          if (c === "U" && val > 0x10ffff) {
+            return item(i, p, content.slice(i, p), [], V.ERR,
+              "(unicode error) 'unicodeescape' codec can't decode bytes in position " +
+              i + "-" + (p - 1) + ": illegal Unicode character");
+          }
+          return item(i, p, content.slice(i, p), [val], V.TRANS,
+            "Recognized escape with a complete operand.");
+        }
+        var last = i + 1 + digits.length;
+        return item(i, last + 1, content.slice(i, last + 1), [], V.ERR,
+          "(unicode error) 'unicodeescape' codec can't decode bytes in position " +
+          i + "-" + last + ": truncated " + PY_SHAPE[c] + " escape");
+      }
+      if (c === "N") {
+        if (content.charAt(i + 2) !== "{") {
+          return item(i, i + 2, BSLASH + "N", [], V.ERR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position " +
+            i + "-" + (i + 1) + ": malformed \\N character escape");
+        }
+        var close = content.indexOf("}", i + 3);
+        if (close < 0) {
+          return item(i, n, content.slice(i, n), [], V.ERR,
+            "(unicode error) 'unicodeescape' codec can't decode bytes in position " +
+            i + "-" + (n - 1) + ": malformed \\N character escape");
+        }
+        /* 2. well formed named escape. Deliberately not resolved. */
+        return item(i, close + 1, content.slice(i, close + 1), [], V.SCOPE,
+          "Named escape, out of scope, requires the Unicode character name database. This tool carries no name table and will not guess. Python resolves the name here, and raises \"unknown Unicode character name\" if it does not exist.");
+      }
+
+      /* 3. octal, legal in Python where a JavaScript module refuses it. */
+      if (isOctDigit(c)) {
+        var oct = "";
+        var q = i + 1;
+        while (q < n && oct.length < 3 && isOctDigit(content.charAt(q))) {
+          oct = oct + content.charAt(q);
+          q = q + 1;
+        }
+        var ov = parseInt(oct, 8);
+        if (ov > 255) {
+          return item(i, q, content.slice(i, q), [ov], V.WARN,
+            "\"\\" + oct + "\" is an invalid octal escape sequence. Such sequences will not work in the future. The value is still produced today.");
+        }
+        return item(i, q, content.slice(i, q), [ov], V.TRANS,
+          "Octal escape. Legal in Python, unlike in a JavaScript module.");
+      }
+
+      /* 4. single character escapes. */
+      if (Object.prototype.hasOwnProperty.call(PY_SINGLE, c)) {
+        return item(i, i + 2, BSLASH + c, [PY_SINGLE[c]], V.TRANS,
+          "Recognized single character escape.");
+      }
+      if (isLineTerm(c)) {
+        var len2 = (c === "\r" && content.charAt(i + 2) === "\n") ? 3 : 2;
+        return item(i, i + len2, content.slice(i, i + len2), [], V.TRANS,
+          "Backslash before a newline. The line end is ignored and nothing is produced.");
+      }
+
+      /* 5. genuinely unrecognized. Warn and RETAIN the backslash. */
+      var cp = content.codePointAt(i + 1);
+      var clen = cp > 0xffff ? 2 : 1;
+      return item(i, i + 1 + clen, content.slice(i, i + 1 + clen), [0x5c, cp], V.WARN,
+        "\"\\" + content.substr(i + 1, clen) + "\" is an invalid escape sequence. Such sequences will not work in the future. The backslash is retained, so the value is two characters wide.");
+    }
+  };
+
+  /* How far an expansion runs, for the two shell columns. Returns i + 1
+     when the dollar sign is just a dollar sign. Every scan is bounded. */
+  function expansionSpan(content, i, openA, closeA, openB, closeB, firstRe, restRe) {
+    var n = content.length;
+    var nx = content.charAt(i + 1);
+    if (nx === openA || nx === openB) {
+      var want = nx === openA ? closeA : closeB;
+      var k = i + 2;
+      while (k < n && k - i < 512) {
+        if (content.charAt(k) === want) { return k + 1; }
+        k = k + 1;
+      }
+      return n;
+    }
+    if (nx && firstRe.test(nx)) {
+      var p = i + 2;
+      while (p < n && restRe.test(content.charAt(p))) { p = p + 1; }
+      return p;
+    }
+    return i + 1;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* PowerShell double-quoted string. Backtick is the escape character.  */
+  /* ------------------------------------------------------------------ */
+  var PS_SINGLE = { "0": 0x00, "a": 0x07, "b": 0x08, "e": 0x1b, "f": 0x0c,
+                    "n": 0x0a, "r": 0x0d, "t": 0x09, "v": 0x0b };
+
+  var HOST_PS = {
+    id: "ps",
+    label: "PowerShell, double-quoted string",
+    note: "The escape character is the backtick (ASCII 96). Backslash has no escaping role at all, so every backslash in the input survives.",
+    stamp: "",
+    escChar: "`",
+    utf16: true,
+    readOrdinary: function (content, i) {
+      var c = content.charAt(i);
+      if (c === '"') {
+        return item(i, i + 1, '"', [], V.ERR,
+          "This quotation mark closes the string. PowerShell has no backslash escape, so a preceding backslash does not protect it. An embedded double quote is written as a backtick followed by a quote, or as two quotes.");
+      }
+      if (c === "$") {
+        var span = expansionSpan(content, i, "{", "}", "(", ")", /[A-Za-z_]/, /[A-Za-z_0-9:]/);
+        if (span > i + 1) {
+          return item(i, span, content.slice(i, span), [], V.WARN,
+            "Variable or subexpression expansion. PowerShell substitutes a value here, so what this literal means depends on the session rather than on these bytes.");
+        }
+      }
+      return ordinaryDefault(content, i);
+    },
+    readEscape: function (content, i) {
+      var n = content.length;
+      if (i + 1 >= n) {
+        return item(i, i + 1, "`", [], V.ERR,
+          "The backtick escapes the closing quotation mark, so the string is never terminated. Verified against PowerShell, which raises a parser error on exactly this shape.");
+      }
+      var c = content.charAt(i + 1);
+      if (Object.prototype.hasOwnProperty.call(PS_SINGLE, c)) {
+        return item(i, i + 2, "`" + c, [PS_SINGLE[c]], V.TRANS,
+          "PowerShell backtick escape.");
+      }
+      if (c === "u") {
+        if (content.charAt(i + 2) !== "{") {
+          return item(i, i + 2, "`u", [], V.ERR,
+            "Malformed backtick-u escape. PowerShell requires a brace and 1 to 6 hex digits after it, and raises a parser error otherwise.");
+        }
+        var close = content.indexOf("}", i + 3);
+        var digits = close < 0 ? "" : content.slice(i + 3, close);
+        var ok = digits.length >= 1 && digits.length <= 6;
+        var q;
+        for (q = 0; ok && q < digits.length; q = q + 1) {
+          if (!isHexDigit(digits.charAt(q))) { ok = false; }
+        }
+        if (ok) {
+          var val = parseInt(digits, 16);
+          if (val > 0x10ffff) {
+            return item(i, close + 1, content.slice(i, close + 1), [], V.ERR,
+              "The backtick-u escape caps at 10FFFF.");
+          }
+          var units;
+          if (val > 0xffff) {
+            var v2 = val - 0x10000;
+            units = [0xd800 + (v2 >> 10), 0xdc00 + (v2 & 0x3ff)];
+          } else {
+            units = [val];
+          }
+          return item(i, close + 1, content.slice(i, close + 1), units, V.TRANS,
+            "PowerShell Unicode escape, 1 to 6 hex digits, added in PowerShell 6.");
+        }
+        return item(i, i + 2, content.slice(i, i + 2), [], V.ERR,
+          "Malformed backtick-u escape. It takes 1 to 6 hex digits inside braces.");
+      }
+      var cp = content.codePointAt(i + 1);
+      var clen = cp > 0xffff ? 2 : 1;
+      return item(i, i + 1 + clen, content.slice(i, i + 1 + clen), [cp], V.TRANS,
+        "The backtick is dropped and the character stands for itself.");
+    }
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* POSIX shell double quotes                                           */
+  /* ------------------------------------------------------------------ */
+  var SH_SPECIAL = { "$": 0x24, "`": 0x60, '"': 0x22, "\\": 0x5c };
+
+  var HOST_SH = {
+    id: "sh",
+    label: "POSIX shell, double quotes",
+    note: "Backslash is special only before $, backtick, double quote, backslash and newline. Before anything else both characters are kept.",
+    stamp: "",
+    escChar: BSLASH,
+    utf16: false,
+    readOrdinary: function (content, i) {
+      var c = content.charAt(i);
+      if (c === '"') {
+        return item(i, i + 1, '"', [], V.ERR,
+          "An unescaped quotation mark closes the string here.");
+      }
+      if (c === "$") {
+        var span = expansionSpan(content, i, "{", "}", "(", ")", /[A-Za-z_@*#?!0-9]/, /[A-Za-z_0-9]/);
+        if (span > i + 1) {
+          return item(i, span, content.slice(i, span), [], V.WARN,
+            "Parameter expansion. The shell substitutes a value here, so what this literal means depends on the environment rather than on these bytes.");
+        }
+      }
+      if (c === "`") {
+        var close = content.indexOf("`", i + 1);
+        if (close < 0) {
+          return item(i, i + 1, "`", [], V.ERR,
+            "Unterminated command substitution. An unescaped backtick opens a command substitution that never closes, so the word never ends.");
+        }
+        return item(i, close + 1, content.slice(i, close + 1), [], V.WARN,
+          "Command substitution. The shell runs the enclosed text as a command and substitutes its output, so these bytes are not data.");
+      }
+      return ordinaryDefault(content, i);
+    },
+    readEscape: function (content, i) {
+      var n = content.length;
+      if (i + 1 >= n) {
+        return item(i, i + 1, BSLASH, [], V.ERR,
+          "The backslash escapes the closing quotation mark, so the string is unterminated.");
+      }
+      var c = content.charAt(i + 1);
+      if (c === "\n") {
+        return item(i, i + 2, BSLASH + c, [], V.TRANS,
+          "Line continuation. The backslash and the newline both disappear.");
+      }
+      if (Object.prototype.hasOwnProperty.call(SH_SPECIAL, c)) {
+        return item(i, i + 2, BSLASH + c, [SH_SPECIAL[c]], V.TRANS,
+          "The backslash retains its meaning before this character, per POSIX 2.2.3.");
+      }
+      var cp = content.codePointAt(i + 1);
+      var clen = cp > 0xffff ? 2 : 1;
+      return item(i, i + 1 + clen, content.slice(i, i + 1 + clen), [0x5c, cp], V.PASS,
+        "The backslash has no special meaning here, so both characters are kept.");
+    }
+  };
+
+  var HOSTS = [HOST_JSM, HOST_JSS, HOST_JSON, HOST_PY, HOST_PS, HOST_SH];
+
+  /* ------------------------------------------------------------------ */
+  /* result shaping                                                      */
+  /* ------------------------------------------------------------------ */
+  /* Fold a code unit stream into code points. Only the UTF-16 hosts pair
+     surrogates. An unpaired surrogate is kept and flagged, never coerced. */
+  function foldUnits(units, utf16) {
+    var out = [];
+    var i = 0;
+    while (i < units.length) {
+      var u = units[i];
+      if (utf16 && u >= 0xd800 && u <= 0xdbff &&
+          i + 1 < units.length && units[i + 1] >= 0xdc00 && units[i + 1] <= 0xdfff) {
+        out.push({ cp: (u - 0xd800) * 0x400 + (units[i + 1] - 0xdc00) + 0x10000, lone: false });
+        i = i + 2;
+      } else {
+        out.push({ cp: u, lone: u >= 0xd800 && u <= 0xdfff });
+        i = i + 1;
+      }
+    }
+    return out;
+  }
+
+  function evaluateAll(content, quote) {
+    DELIM = (quote === "'" || quote === '"') ? quote : '"';
+    var spans = tokenize(content);
+    var results = {};
+    var h;
+    for (h = 0; h < HOSTS.length; h = h + 1) {
+      var host = HOSTS[h];
+      var w = walk(content, host);
+      var units = [];
+      var k;
+      for (k = 0; k < w.items.length; k = k + 1) {
+        var it = w.items[k];
+        var m;
+        for (m = 0; m < it.units.length; m = m + 1) { units.push(it.units[m]); }
+      }
+      w.unitCount = 0;
+      for (k = 0; k < units.length; k = k + 1) {
+        w.unitCount = w.unitCount + (host.utf16 && units[k] > 0xffff ? 2 : 1);
+      }
+      w.points = foldUnits(units, host.utf16);
+      w.pointCount = w.points.length;
+      results[host.id] = w;
+    }
+    return { spans: spans, results: results, content: content };
+  }
+
+  /* the outcome key for a column. A refusal keys by its own stated reason,
+     an accepted literal keys by its resulting code point sequence. */
+  function outcomeKey(w) {
+    if (w.fatal) { return "REFUSED:" + w.fatal.message; }
+    var parts = [];
+    var i;
+    for (i = 0; i < w.points.length; i = i + 1) { parts.push(w.points[i].cp); }
+    return "VALUE:" + parts.join(",");
+  }
+
+  function itemsInSpan(w, span) {
+    var out = [];
+    var i;
+    for (i = 0; i < w.items.length; i = i + 1) {
+      var it = w.items[i];
+      if (it.start >= span.start && it.start < span.end) { out.push(it); }
+    }
+    return out;
+  }
+  function spanCellKey(w, span) {
+    var its = itemsInSpan(w, span);
+    var parts = [];
+    var i;
+    for (i = 0; i < its.length; i = i + 1) {
+      var it = its[i];
+      if (it.verdict === V.ERR) { parts.push("E"); }
+      else if (it.verdict === V.SCOPE) { parts.push("S"); }
+      else { parts.push(it.units.join(".")); }
+    }
+    return parts.join("|");
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* DOM helpers. Every user derived value goes in through textContent.  */
+  /* ------------------------------------------------------------------ */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = String(text); }
+    return e;
+  }
+  function clear(node) {
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+  }
+  function renderUnits(container, units, utf16) {
+    if (!units.length) {
+      container.appendChild(el("span", "cp", "(nothing)"));
+      return;
+    }
+    var pts = foldUnits(units, utf16);
+    var i;
+    for (i = 0; i < pts.length; i = i + 1) {
+      var cp = pts[i].cp;
+      var lone = pts[i].lone;
+      if (isControl(cp) || lone) {
+        var name = lone ? "lone surrogate" : shortName(cp);
+        var pill = el("span", "pill", "U+" + hex(cp) + " " + name);
+        pill.setAttribute("role", "img");
+        pill.setAttribute("aria-label",
+          "Unicode code point " + hex(cp) + ", " +
+          (lone ? "lone surrogate, not a valid code point" : name + ", invisible"));
+        container.appendChild(pill);
+      } else {
+        container.appendChild(el("span", "cp", "U+" + hex(cp) + " " + String.fromCodePoint(cp)));
+      }
+    }
+  }
+  function visibleSource(text) {
+    /* source text is shown as itself, but control characters are named so a
+       tab or a newline in the paste cannot masquerade as whitespace. */
+    var out = "";
+    var i;
+    for (i = 0; i < text.length; i = i + 1) {
+      var cp = text.charCodeAt(i);
+      if (cp < 0x20 || cp === 0x7f) { out = out + "<" + (shortName(cp) || "?") + ">"; }
+      else { out = out + text.charAt(i); }
+    }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* rendering                                                           */
+  /* ------------------------------------------------------------------ */
+  var elInput = document.getElementById("input");
+  var elAdv = document.getElementById("advisories");
+  var elSummary = document.getElementById("summary");
+  var elMatrix = document.getElementById("matrixWrap");
+  var elHosts = document.getElementById("hosts");
+  var elTest = document.getElementById("testOut");
+
+  var EXAMPLE = '"C:' + BSLASH + 'Users' + BSLASH + 'bin' + BSLASH + 'Name' + BSLASH + '3"';
+  var showingExample = true;
+
+  function advisory(cls, strongText, text) {
+    var d = el("div", "banner " + cls);
+    if (strongText) { d.appendChild(el("b", null, strongText + " ")); }
+    d.appendChild(document.createTextNode(text));
+    return d;
+  }
+
+  function render(state) {
+    var inp = state.intake;
+    var content = inp.content;
+
+    clear(elAdv);
+    if (showingExample) {
+      elAdv.appendChild(advisory("ok", "Example, not your input.",
+        "This is the worked example, evaluated by the same grammar tables the page uses on your paste. Type in the box above to replace it, or use Reload the example to bring it back."));
+    }
+    if (inp.truncated) {
+      elAdv.appendChild(advisory("warn", "Input truncated.",
+        "Only the first " + CAP + " characters were evaluated. The cap keeps the page responsive on a whole-file paste."));
+    }
+    if (!inp.raw.length) {
+      elAdv.appendChild(advisory("warn", "Empty input.", "There is nothing to evaluate yet."));
+    } else if (!inp.quote) {
+      elAdv.appendChild(advisory("warn", "No matched quote pair found.",
+        "The whole input was treated as literal content. The JSON column assumes a double-quoted string, and its reported positions count an assumed opening quotation mark as position 0. This is an advisory, not an error: any byte sequence is a legitimate question here."));
+    } else if (inp.quote === "'") {
+      elAdv.appendChild(advisory("warn", "Single-quoted literal.",
+        "RFC 8259 accepts double quotes only, so the JSON column evaluates the content as if it were double quoted. A PowerShell single-quoted string is entirely literal with no backtick escapes and no expansion, while the PowerShell column here reports the double-quoted grammar, which is the named host."));
+    }
+
+    var ev = state.ev;
+    var spans = ev.spans;
+
+    /* summary, computed from the data */
+    var keys = {};
+    var distinct = 0;
+    var h;
+    for (h = 0; h < HOSTS.length; h = h + 1) {
+      var k = outcomeKey(ev.results[HOSTS[h].id]);
+      if (!keys[k]) { keys[k] = true; distinct = distinct + 1; }
+    }
+    var disagreeRows = 0;
+    var s;
+    for (s = 0; s < spans.length; s = s + 1) {
+      if (spanDisagrees(ev, spans[s])) { disagreeRows = disagreeRows + 1; }
+    }
+    var chars = Array.from(content).length;
+    var msg = "6 columns, 5 hosts, " + distinct + " distinct " +
+      (distinct === 1 ? "outcome" : "outcomes") + " on " + chars +
+      " character" + (chars === 1 ? "" : "s") + " of source";
+    if (!content.length) {
+      msg = "6 columns, nothing to evaluate";
+    } else if (distinct === 1) {
+      msg = msg + ", nothing here is escaped differently by any host";
+    } else {
+      msg = msg + ", " + disagreeRows + " of " + spans.length + " spans disagree";
+    }
+    elSummary.textContent = msg;
+
+    renderMatrix(ev);
+    renderHosts(ev, inp);
+  }
+
+  function spanDisagrees(ev, span) {
+    var first = null;
+    var h;
+    for (h = 0; h < HOSTS.length; h = h + 1) {
+      var key = spanCellKey(ev.results[HOSTS[h].id], span);
+      if (first === null) { first = key; }
+      else if (key !== first) { return true; }
+    }
+    return false;
+  }
+
+  function renderMatrix(ev) {
+    clear(elMatrix);
+    var spans = ev.spans;
+    var t = el("table");
+    var cap = el("caption");
+    cap.appendChild(document.createTextNode("Per source span, six escape grammars over the same bytes. Literal under test: "));
+    cap.appendChild(el("code", null, visibleSource(ev.content) || "(empty)"));
+    t.appendChild(cap);
+
+    var thead = el("thead");
+    var hr = el("tr");
+    var th0 = el("th", null, "Source span");
+    th0.setAttribute("scope", "col");
+    hr.appendChild(th0);
+    var h;
+    for (h = 0; h < HOSTS.length; h = h + 1) {
+      var th = el("th", null, HOSTS[h].label);
+      th.setAttribute("scope", "col");
+      hr.appendChild(th);
+    }
+    var tha = el("th", null, "Agreement");
+    tha.setAttribute("scope", "col");
+    hr.appendChild(tha);
+    thead.appendChild(hr);
+    t.appendChild(thead);
+
+    var tb = el("tbody");
+    if (!spans.length) {
+      var tr0 = el("tr");
+      var td0 = el("td", null, "No source characters to evaluate.");
+      td0.setAttribute("colspan", String(HOSTS.length + 2));
+      tr0.appendChild(td0);
+      tb.appendChild(tr0);
+    }
+    var limit = Math.min(spans.length, MAX_ROWS);
+    var s;
+    for (s = 0; s < limit; s = s + 1) {
+      var span = spans[s];
+      var dis = spanDisagrees(ev, span);
+      var tr = el("tr", dis ? "disagree" : null);
+      var rh = el("th");
+      rh.setAttribute("scope", "row");
+      rh.appendChild(el("span", "src", visibleSource(span.text)));
+      rh.appendChild(el("span", "note", "positions " + span.start + " to " + (span.end - 1)));
+      tr.appendChild(rh);
+      for (h = 0; h < HOSTS.length; h = h + 1) {
+        var w = ev.results[HOSTS[h].id];
+        var td = el("td");
+        var its = itemsInSpan(w, span);
+        var i;
+        var wroteAny = false;
+        var noteAfter = false;
+        for (i = 0; i < its.length; i = i + 1) {
+          var it = its[i];
+          if (it.afterFatal) { noteAfter = true; }
+          if (it.verdict === V.ERR) {
+            td.appendChild(el("span", "tag err", "parse error"));
+            wroteAny = true;
+          } else if (it.verdict === V.SCOPE) {
+            td.appendChild(el("span", "tag scope", "out of scope"));
+            wroteAny = true;
+          } else {
+            renderUnits(td, it.units, HOSTS[h].utf16);
+            wroteAny = true;
+          }
+        }
+        if (!wroteAny) { td.appendChild(el("span", "note", "continues an item that began earlier")); }
+        if (noteAfter) {
+          td.appendChild(el("span", "note", "shown for context only, this host already refused the literal above"));
+        }
+        tr.appendChild(td);
+      }
+      var tda = el("td");
+      tda.appendChild(el("span", dis ? "tag err" : "tag pass", dis ? "hosts disagree" : "hosts agree"));
+      tr.appendChild(tda);
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb);
+    elMatrix.appendChild(t);
+    if (spans.length > limit) {
+      elMatrix.appendChild(el("p", "hint", "Showing the first " + limit + " of " + spans.length +
+        " spans. The summary line above counts all of them."));
+    }
+  }
+
+  function renderHosts(ev, inp) {
+    clear(elHosts);
+    var h;
+    for (h = 0; h < HOSTS.length; h = h + 1) {
+      var host = HOSTS[h];
+      var w = ev.results[host.id];
+      var card = el("div", "hostcard");
+      var head = el("div", "hosthead");
+      head.appendChild(el("h3", null, host.label));
+      head.appendChild(el("div", "hostmeta", host.note));
+      if (host.stamp) { head.appendChild(el("div", "hostmeta", host.stamp)); }
+
+      var vline = el("div", "verdictline");
+      if (w.fatal) {
+        vline.appendChild(el("span", "tag err", "refuses this literal"));
+        vline.appendChild(document.createTextNode(" "));
+        vline.appendChild(document.createTextNode(w.fatal.message));
+      } else {
+        var counts = countVerdicts(w);
+        vline.appendChild(el("span", counts.trans ? "tag trans" : "tag pass",
+          counts.trans ? "accepts, value changed" : "accepts, value unchanged"));
+        vline.appendChild(document.createTextNode(
+          " " + w.pointCount + " code point" + (w.pointCount === 1 ? "" : "s") +
+          (host.utf16 ? ", " + w.unitCount + " UTF-16 code unit" + (w.unitCount === 1 ? "" : "s") : "") +
+          ". " + counts.trans + " silently transformed, " + counts.warn +
+          " with a diagnostic, " + counts.pass + " passed through unchanged."));
+      }
+      head.appendChild(vline);
+      card.appendChild(head);
+
+      var wrap = el("div", "scroller");
+      wrap.setAttribute("tabindex", "0");
+      wrap.setAttribute("role", "region");
+      wrap.setAttribute("aria-label", host.label + " per item evaluation, scrollable");
+      var t = el("table");
+      var thead = el("thead");
+      var hr = el("tr");
+      var cols = ["Source", "Positions", "Result", "Verdict", "Why"];
+      var c;
+      for (c = 0; c < cols.length; c = c + 1) {
+        var th = el("th", null, cols[c]);
+        th.setAttribute("scope", "col");
+        hr.appendChild(th);
+      }
+      thead.appendChild(hr);
+      t.appendChild(thead);
+      var tb = el("tbody");
+      var limit = Math.min(w.items.length, MAX_ROWS);
+      var i;
+      for (i = 0; i < limit; i = i + 1) {
+        var it = w.items[i];
+        var tr = el("tr");
+        var rh = el("th");
+        rh.setAttribute("scope", "row");
+        rh.appendChild(el("span", "src", visibleSource(it.text)));
+        tr.appendChild(rh);
+        tr.appendChild(el("td", null, it.start + " to " + (it.end - 1)));
+        var tdr = el("td");
+        if (it.verdict === V.ERR) { tdr.appendChild(el("span", "cp", "no value")); }
+        else if (it.verdict === V.SCOPE) { tdr.appendChild(el("span", "cp", "not computed")); }
+        else { renderUnits(tdr, it.units, host.utf16); }
+        tr.appendChild(tdr);
+        var tdv = el("td");
+        tdv.appendChild(el("span", "tag " + it.verdict.cls, it.verdict.label));
+        if (it.afterFatal) { tdv.appendChild(el("span", "note", "after the refusal above")); }
+        tr.appendChild(tdv);
+        tr.appendChild(el("td", null, it.note));
+        tb.appendChild(tr);
+      }
+      if (!w.items.length) {
+        var tr1 = el("tr");
+        var td1 = el("td", null, "Nothing to evaluate.");
+        td1.setAttribute("colspan", "5");
+        tr1.appendChild(td1);
+        tb.appendChild(tr1);
+      }
+      t.appendChild(tb);
+      wrap.appendChild(t);
+      card.appendChild(wrap);
+      if (w.items.length > limit) {
+        card.appendChild(el("p", "hint", "Showing the first " + limit + " of " + w.items.length + " items."));
+      }
+      elHosts.appendChild(card);
+    }
+  }
+
+  function countVerdicts(w) {
+    var c = { pass: 0, trans: 0, warn: 0, err: 0, scope: 0 };
+    var i;
+    for (i = 0; i < w.items.length; i = i + 1) {
+      var k = w.items[i].verdict.key;
+      if (k === "PASS") { c.pass = c.pass + 1; }
+      else if (k === "TRANS") { c.trans = c.trans + 1; }
+      else if (k === "WARN") { c.warn = c.warn + 1; }
+      else if (k === "ERR") { c.err = c.err + 1; }
+      else { c.scope = c.scope + 1; }
+    }
+    return c;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* fixtures, recorded from real interpreters                           */
+  /* ------------------------------------------------------------------ */
+  /* Each expectation is either {err: true} for a host that refuses the
+     literal, or an array of resulting code points in hex. Recorded from
+     node v25.9.0 (module, script and JSON.parse), Python 3.14.7, PowerShell
+     7.6.6 and a POSIX sh, all run on 2026-09-09 against these exact bytes. */
+  var B = BSLASH;
+  var FIXTURES = [
+    { name: "the worked example",
+      lit: '"C:' + B + 'Users' + B + 'bin' + B + 'Name' + B + '3"',
+      exp: { jsm: { err: true },
+             jss: ["0043","003A","0055","0073","0065","0072","0073","0008","0069","006E","004E","0061","006D","0065","0003"],
+             json: { err: true },
+             py: { err: true },
+             ps: ["0043","003A","005C","0055","0073","0065","0072","0073","005C","0062","0069","006E","005C","004E","0061","006D","0065","005C","0033"],
+             sh: ["0043","003A","005C","0055","0073","0065","0072","0073","005C","0062","0069","006E","005C","004E","0061","006D","0065","005C","0033"] } },
+    { name: "backspace and octal", lit: '"a' + B + 'bb' + B + '3c"',
+      exp: { jsm: { err: true }, jss: ["0061","0008","0062","0003","0063"], json: { err: true },
+             py: ["0061","0008","0062","0003","0063"],
+             ps: ["0061","005C","0062","0062","005C","0033","0063"],
+             sh: ["0061","005C","0062","0062","005C","0033","0063"] } },
+    { name: "unrecognized escape", lit: '"a' + B + 'qb"',
+      exp: { jsm: ["0061","0071","0062"], jss: ["0061","0071","0062"], json: { err: true },
+             py: ["0061","005C","0071","0062"],
+             ps: ["0061","005C","0071","0062"], sh: ["0061","005C","0071","0062"] } },
+    { name: "malformed named escape", lit: '"C:' + B + 'Name"',
+      exp: { jsm: ["0043","003A","004E","0061","006D","0065"], jss: ["0043","003A","004E","0061","006D","0065"],
+             json: { err: true }, py: { err: true },
+             ps: ["0043","003A","005C","004E","0061","006D","0065"],
+             sh: ["0043","003A","005C","004E","0061","006D","0065"] } },
+    { name: "truncated hex escape", lit: '"a' + B + 'x2"',
+      exp: { jsm: { err: true }, jss: { err: true }, json: { err: true }, py: { err: true },
+             ps: ["0061","005C","0078","0032"], sh: ["0061","005C","0078","0032"] } },
+    { name: "truncated unicode escape", lit: '"a' + B + 'u12"',
+      exp: { jsm: { err: true }, jss: { err: true }, json: { err: true }, py: { err: true },
+             ps: ["0061","005C","0075","0031","0032"], sh: ["0061","005C","0075","0031","0032"] } },
+    { name: "well formed unicode escape", lit: '"a' + B + 'u0041b"',
+      exp: { jsm: ["0061","0041","0062"], jss: ["0061","0041","0062"], json: ["0061","0041","0062"],
+             py: ["0061","0041","0062"],
+             ps: ["0061","005C","0075","0030","0030","0034","0031","0062"],
+             sh: ["0061","005C","0075","0030","0030","0034","0031","0062"] } },
+    { name: "hex escape", lit: '"' + B + 'x41"',
+      exp: { jsm: ["0041"], jss: ["0041"], json: { err: true }, py: ["0041"],
+             ps: ["005C","0078","0034","0031"], sh: ["005C","0078","0034","0031"] } },
+    { name: "null escape", lit: '"' + B + '0"',
+      exp: { jsm: ["0000"], jss: ["0000"], json: { err: true }, py: ["0000"],
+             ps: ["005C","0030"], sh: ["005C","0030"] } },
+    { name: "non octal decimal escape", lit: '"a' + B + '8b"',
+      exp: { jsm: { err: true }, jss: ["0061","0038","0062"], json: { err: true },
+             py: ["0061","005C","0038","0062"],
+             ps: ["0061","005C","0038","0062"], sh: ["0061","005C","0038","0062"] } },
+    { name: "escaped solidus", lit: '"a' + B + '/b"',
+      exp: { jsm: ["0061","002F","0062"], jss: ["0061","002F","0062"], json: ["0061","002F","0062"],
+             py: ["0061","005C","002F","0062"],
+             ps: ["0061","005C","002F","0062"], sh: ["0061","005C","002F","0062"] } },
+    { name: "newline and tab", lit: '"' + B + 'n' + B + 't"',
+      exp: { jsm: ["000A","0009"], jss: ["000A","0009"], json: ["000A","0009"], py: ["000A","0009"],
+             ps: ["005C","006E","005C","0074"], sh: ["005C","006E","005C","0074"] } },
+    { name: "doubled backslash", lit: '"a' + B + B + 'b"',
+      exp: { jsm: ["0061","005C","0062"], jss: ["0061","005C","0062"], json: ["0061","005C","0062"],
+             py: ["0061","005C","0062"],
+             ps: ["0061","005C","005C","0062"], sh: ["0061","005C","0062"] } },
+    { name: "trailing backslash", lit: '"a' + B + '"',
+      exp: { jsm: { err: true }, jss: { err: true }, json: { err: true }, py: { err: true },
+             ps: ["0061","005C"], sh: { err: true } } },
+    { name: "nothing escaped", lit: '"hello"',
+      exp: { jsm: ["0068","0065","006C","006C","006F"], jss: ["0068","0065","006C","006C","006F"],
+             json: ["0068","0065","006C","006C","006F"], py: ["0068","0065","006C","006C","006F"],
+             ps: ["0068","0065","006C","006C","006F"], sh: ["0068","0065","006C","006C","006F"] } },
+    { name: "braced unicode escape", lit: '"' + B + 'u{1F600}"',
+      exp: { jsm: ["1F600"], jss: ["1F600"], json: { err: true }, py: { err: true },
+             ps: ["005C","0075","007B","0031","0046","0036","0030","0030","007D"],
+             sh: ["005C","0075","007B","0031","0046","0036","0030","0030","007D"] } },
+    { name: "lone surrogate", lit: '"' + B + 'uD800"',
+      exp: { jsm: ["D800"], jss: ["D800"], json: ["D800"], py: ["D800"],
+             ps: ["005C","0075","0044","0038","0030","0030"],
+             sh: ["005C","0075","0044","0038","0030","0030"] } },
+    { name: "surrogate pair", lit: '"' + B + 'uD83D' + B + 'uDE00"',
+      exp: { jsm: ["1F600"], jss: ["1F600"], json: ["1F600"],
+             py: ["D83D","DE00"],
+             ps: ["005C","0075","0044","0038","0033","0044","005C","0075","0044","0045","0030","0030"],
+             sh: ["005C","0075","0044","0038","0033","0044","005C","0075","0044","0045","0030","0030"] } },
+    { name: "eight digit unicode escape", lit: '"a' + B + 'U00000041b"',
+      exp: { jsm: ["0061","0055","0030","0030","0030","0030","0030","0030","0034","0031","0062"],
+             jss: ["0061","0055","0030","0030","0030","0030","0030","0030","0034","0031","0062"],
+             json: { err: true }, py: ["0061","0041","0062"],
+             ps: ["0061","005C","0055","0030","0030","0030","0030","0030","0030","0034","0031","0062"],
+             sh: ["0061","005C","0055","0030","0030","0030","0030","0030","0030","0034","0031","0062"] } },
+    { name: "short eight digit escape", lit: '"a' + B + 'U1234"',
+      exp: { jsm: ["0061","0055","0031","0032","0033","0034"], jss: ["0061","0055","0031","0032","0033","0034"],
+             json: { err: true }, py: { err: true },
+             ps: ["0061","005C","0055","0031","0032","0033","0034"],
+             sh: ["0061","005C","0055","0031","0032","0033","0034"] } },
+    { name: "three digit octal", lit: '"a' + B + '377b"',
+      exp: { jsm: { err: true }, jss: ["0061","00FF","0062"], json: { err: true },
+             py: ["0061","00FF","0062"],
+             ps: ["0061","005C","0033","0037","0037","0062"],
+             sh: ["0061","005C","0033","0037","0037","0062"] } },
+    { name: "octal above 377", lit: '"a' + B + '400b"',
+      exp: { jsm: { err: true }, jss: ["0061","0020","0030","0062"], json: { err: true },
+             py: ["0061","0100","0062"],
+             ps: ["0061","005C","0034","0030","0030","0062"],
+             sh: ["0061","005C","0034","0030","0030","0062"] } },
+    { name: "octal zero then eight", lit: '"a' + B + '08b"',
+      exp: { jsm: { err: true }, jss: ["0061","0000","0038","0062"], json: { err: true },
+             py: ["0061","0000","0038","0062"],
+             ps: ["0061","005C","0030","0038","0062"],
+             sh: ["0061","005C","0030","0038","0062"] } },
+    { name: "escape nine", lit: '"a' + B + '9b"',
+      exp: { jsm: { err: true }, jss: ["0061","0039","0062"], json: { err: true },
+             py: ["0061","005C","0039","0062"],
+             ps: ["0061","005C","0039","0062"], sh: ["0061","005C","0039","0062"] } },
+    { name: "code point above 10FFFF", lit: '"a' + B + 'u{110000}b"',
+      exp: { jsm: { err: true }, jss: { err: true }, json: { err: true }, py: { err: true },
+             ps: ["0061","005C","0075","007B","0031","0031","0030","0030","0030","0030","007D","0062"],
+             sh: ["0061","005C","0075","007B","0031","0031","0030","0030","0030","0030","007D","0062"] } },
+    { name: "escaped quotation mark", lit: '"a' + B + '"b"',
+      exp: { jsm: ["0061","0022","0062"], jss: ["0061","0022","0062"], json: ["0061","0022","0062"],
+             py: ["0061","0022","0062"], ps: { err: true }, sh: ["0061","0022","0062"] } },
+    { name: "escaped apostrophe", lit: '"a' + B + "'b\"",
+      exp: { jsm: ["0061","0027","0062"], jss: ["0061","0027","0062"], json: { err: true },
+             py: ["0061","0027","0062"],
+             ps: ["0061","005C","0027","0062"], sh: ["0061","005C","0027","0062"] } },
+    { name: "named escape, every column but Python",
+      /* the Python cell is deliberately absent: that column answers "out of
+         scope" rather than a value, and the dedicated assertion below is what
+         holds it to that. */
+      lit: '"a' + B + 'N{BULLET}b"',
+      exp: { jsm: ["0061","004E","007B","0042","0055","004C","004C","0045","0054","007D","0062"],
+             jss: ["0061","004E","007B","0042","0055","004C","004C","0045","0054","007D","0062"],
+             json: { err: true },
+             ps: ["0061","005C","004E","007B","0042","0055","004C","004C","0045","0054","007D","0062"],
+             sh: ["0061","005C","004E","007B","0042","0055","004C","004C","0045","0054","007D","0062"] } },
+    { name: "powershell backtick escape", lit: '"a`nb"',
+      exp: { jsm: ["0061","0060","006E","0062"], jss: ["0061","0060","006E","0062"],
+             json: ["0061","0060","006E","0062"], py: ["0061","0060","006E","0062"],
+             ps: ["0061","000A","0062"], sh: { err: true } } }
+  ];
+
+  /* the Python column also has to get its message SHAPE right, because the
+     three verdict classes are the whole point of that column. */
+  var PY_MESSAGES = [
+    { lit: '"C:' + B + 'Users' + B + 'bin' + B + 'Name' + B + '3"',
+      want: "(unicode error) 'unicodeescape' codec can't decode bytes in position 2-3: truncated " + B + "UXXXXXXXX escape" },
+    { lit: '"C:' + B + 'Name"',
+      want: "(unicode error) 'unicodeescape' codec can't decode bytes in position 2-3: malformed " + B + "N character escape" },
+    { lit: '"a' + B + 'x2"',
+      want: "(unicode error) 'unicodeescape' codec can't decode bytes in position 1-3: truncated " + B + "xXX escape" },
+    { lit: '"a' + B + 'u12"',
+      want: "(unicode error) 'unicodeescape' codec can't decode bytes in position 1-4: truncated " + B + "uXXXX escape" },
+    { lit: '"a' + B + 'U1234"',
+      want: "(unicode error) 'unicodeescape' codec can't decode bytes in position 1-6: truncated " + B + "UXXXXXXXX escape" }
+  ];
+
+  function actualFor(lit, hostId) {
+    var inp = intake(lit);
+    var ev = evaluateAll(inp.content, inp.quote);
+    var w = ev.results[hostId];
+    if (w.fatal) { return { err: true }; }
+    var out = [];
+    var i;
+    for (i = 0; i < w.points.length; i = i + 1) { out.push(hex(w.points[i].cp)); }
+    return out;
+  }
+  function sameExp(a, b) {
+    if (a && a.err) { return !!(b && b.err); }
+    if (b && b.err) { return false; }
+    if (a.length !== b.length) { return false; }
+    var i;
+    for (i = 0; i < a.length; i = i + 1) { if (a[i] !== b[i]) { return false; } }
+    return true;
+  }
+  function showExp(x) {
+    if (x && x.err) { return "refuses the literal"; }
+    return x.join(" ");
+  }
+
+  function runSelfTest() {
+    var results = [];
+    var f, h;
+    for (f = 0; f < FIXTURES.length; f = f + 1) {
+      var fx = FIXTURES[f];
+      for (h = 0; h < HOSTS.length; h = h + 1) {
+        var id = HOSTS[h].id;
+        var want = fx.exp[id];
+        if (want === undefined) { continue; }
+        var got = actualFor(fx.lit, id);
+        results.push({
+          name: fx.name + " [" + id + "]",
+          ok: sameExp(want, got),
+          want: showExp(want),
+          got: showExp(got),
+          control: false
+        });
+      }
+    }
+    /* Python error message shapes */
+    for (f = 0; f < PY_MESSAGES.length; f = f + 1) {
+      var m = PY_MESSAGES[f];
+      var inp = intake(m.lit);
+      var ev = evaluateAll(inp.content, inp.quote);
+      var w = ev.results.py;
+      var gotMsg = w.fatal ? w.fatal.message : "(no refusal)";
+      results.push({
+        name: "python message shape " + (f + 1),
+        ok: gotMsg === m.want,
+        want: m.want,
+        got: gotMsg,
+        control: false
+      });
+    }
+    /* JSON position receipt on the worked example */
+    var je = evaluateAll(intake(EXAMPLE).content, '"').results.json;
+    results.push({
+      name: "json reports the offending position",
+      ok: !!je.fatal && je.fatal.message.indexOf("source position 4") >= 0,
+      want: "a refusal naming source position 4",
+      got: je.fatal ? je.fatal.message : "(no refusal)",
+      control: false
+    });
+    /* the \\N{NAME} refusal is a tool level decision and must stay one */
+    var ne = evaluateAll(intake('"a' + B + 'N{BULLET}b"').content, '"').results.py;
+    var scoped = false;
+    var i;
+    for (i = 0; i < ne.items.length; i = i + 1) {
+      if (ne.items[i].verdict === V.SCOPE) { scoped = true; }
+    }
+    results.push({
+      name: "named escape stays out of scope",
+      ok: scoped && !ne.fatal,
+      want: "one out of scope item, no attempted resolution",
+      got: scoped ? "out of scope" : "resolved or refused",
+      control: false
+    });
+
+    /* POSITIVE CONTROL. Written to fail. If this line ever reports a pass,
+       or does not appear at all, the self test is not running. */
+    var heroSloppy = actualFor(EXAMPLE, "jss");
+    results.push({
+      name: "POSITIVE CONTROL, designed to fail",
+      ok: heroSloppy.length === 16,
+      want: "16 code points from sloppy JavaScript on the worked example",
+      got: heroSloppy.length + " code points, which is the correct answer",
+      control: true
+    });
+
+    renderTest(results);
+    return results;
+  }
+
+  function renderTest(results) {
+    clear(elTest);
+    var pass = 0, fail = 0, ctlFail = 0;
+    var i;
+    for (i = 0; i < results.length; i = i + 1) {
+      if (results[i].ok) { pass = pass + 1; }
+      else if (results[i].control) { ctlFail = ctlFail + 1; }
+      else { fail = fail + 1; }
+    }
+    var head = el("p", "summary",
+      results.length + " assertions: " + pass + " passed, " + fail +
+      " failed, " + ctlFail + " positive control failed as designed.");
+    elTest.appendChild(head);
+    var verdict;
+    if (fail === 0 && ctlFail === 1) {
+      verdict = advisory("ok", "Self test healthy.",
+        "Every real assertion passed and the positive control failed, which is exactly what proves the run completed.");
+    } else if (ctlFail !== 1) {
+      verdict = advisory("err", "Self test not trustworthy.",
+        "The positive control did not fail. Either the run stopped early or the control was weakened. Treat every result on this page as unverified.");
+    } else {
+      verdict = advisory("err", "Self test failing.",
+        fail + " real assertions disagree with the values recorded from real interpreters.");
+    }
+    elTest.appendChild(verdict);
+    for (i = 0; i < results.length; i = i + 1) {
+      var r = results[i];
+      var cls = r.control ? "testline ctl" : (r.ok ? "testline good" : "testline bad");
+      var line = el("div", cls);
+      line.textContent = (r.control ? "CONTROL " : (r.ok ? "pass    " : "FAIL    ")) + r.name;
+      elTest.appendChild(line);
+      if (!r.ok) {
+        elTest.appendChild(el("div", "testline", "        expected: " + r.want));
+        elTest.appendChild(el("div", "testline", "        actual:   " + r.got));
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* the recorded values for the worked example, checked on every load    */
+  /* ------------------------------------------------------------------ */
+  function checkExampleAgainstRecord() {
+    var fx = FIXTURES[0];
+    var bad = [];
+    var h;
+    for (h = 0; h < HOSTS.length; h = h + 1) {
+      var id = HOSTS[h].id;
+      if (fx.exp[id] === undefined) { continue; }
+      if (!sameExp(fx.exp[id], actualFor(fx.lit, id))) { bad.push(HOSTS[h].label); }
+    }
+    if (bad.length) {
+      elAdv.appendChild(advisory("err", "The grammar tables no longer match the recorded values.",
+        "These columns disagree with the values recorded from real interpreters: " +
+        bad.join("; ") + ". Do not trust this page until that is fixed."));
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* wiring                                                              */
+  /* ------------------------------------------------------------------ */
+  function run() {
+    var inp = intake(elInput.value);
+    var ev = evaluateAll(inp.content, inp.quote);
+    render({ intake: inp, ev: ev });
+    if (showingExample) { checkExampleAgainstRecord(); }
+  }
+
+  var debounceId = null;
+  function scheduleRun() {
+    if (debounceId) { clearTimeout(debounceId); }
+    debounceId = setTimeout(function () { debounceId = null; run(); }, 180);
+  }
+
+  elInput.addEventListener("input", function () {
+    if (showingExample) { showingExample = false; }
+    scheduleRun();
+  });
+
+  /* raw paste guard: take text/plain from the clipboard and insert it
+     verbatim, so no markup path can pre-decode anything on the way in. */
+  elInput.addEventListener("paste", function (e) {
+    if (!e.clipboardData) { return; }
+    var text = e.clipboardData.getData("text/plain");
+    if (typeof text !== "string") { return; }
+    e.preventDefault();
+    showingExample = false;
+    var start = elInput.selectionStart;
+    var end = elInput.selectionEnd;
+    if (typeof elInput.setRangeText === "function") {
+      elInput.setRangeText(text, start, end, "end");
+    } else {
+      elInput.value = elInput.value.slice(0, start) + text + elInput.value.slice(end);
+    }
+    run();
+  });
+
+  document.getElementById("runBtn").addEventListener("click", function () { run(); });
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    elInput.value = "";
+    showingExample = false;
+    run();
+    elInput.focus();
+  });
+  document.getElementById("exampleBtn").addEventListener("click", function () {
+    elInput.value = EXAMPLE;
+    showingExample = true;
+    run();
+  });
+  document.getElementById("testBtn").addEventListener("click", function () {
+    runSelfTest();
+    document.getElementById("testOut").scrollIntoView({ block: "nearest" });
+  });
+
+  var themeBtn = document.getElementById("themeBtn");
+  var themeState = 0;
+  var THEMES = [null, "light", "dark"];
+  var THEME_NAMES = ["system", "light", "dark"];
+  themeBtn.addEventListener("click", function () {
+    themeState = (themeState + 1) % 3;
+    var t = THEMES[themeState];
+    if (t) { document.documentElement.setAttribute("data-theme", t); }
+    else { document.documentElement.removeAttribute("data-theme"); }
+    themeBtn.textContent = "Theme: " + THEME_NAMES[themeState];
+  });
+
+  /* first paint: the worked example, already evaluated. */
+  elInput.value = EXAMPLE;
+  run();
+
+  /* expose the engine for an offline harness. No network, no evaluation of
+     user input, just the pure functions this page already runs. */
+  if (typeof module === "object" && module && module.exports) {
+    module.exports = { intake: intake, evaluateAll: evaluateAll, runSelfTest: runSelfTest, FIXTURES: FIXTURES };
+  }
+}());
+</script>
+</body>
+</html>
