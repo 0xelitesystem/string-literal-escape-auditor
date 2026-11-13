@@ -106,7 +106,7 @@ There is no build. It is one self contained `index.html` with inline CSS and inl
 
 ## License
 
-MIT. Copyright (c) 2026 0xelitesystem. See [LICENSE](LICENSE).
+MIT. Copyright (c) 2026 RBL Industries LLC. See [LICENSE](LICENSE).
 
 ## Related
 
