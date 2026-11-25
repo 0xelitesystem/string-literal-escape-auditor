@@ -4,7 +4,7 @@ Paste one string literal with its quotes and see it evaluated under six escape g
 
 **Live demo:** https://0xelitesystem.github.io/string-literal-escape-auditor/
 
-This is the decode direction. It takes a source literal and evaluates its escape sequences into characters. Three sibling tools ask a related question about other shapes, and it is worth saying plainly how they differ. [unicode-character-inspector](https://github.com/0xelitesystem/unicode-character-inspector) emits the JavaScript, HTML and CSS escape **forms** for a character, which is the encode direction, and it operates on text that has already been decoded, so it cannot take a source literal at all. [json-precision-auditor](https://github.com/0xelitesystem/json-precision-auditor) asks the identical question about **number** literals: which literals change value when a parser reads them, including the ones that re-print byte for byte identical to what you pasted. [yaml-type-coercion-auditor](https://github.com/0xelitesystem/yaml-type-coercion-auditor) asks it about **YAML scalars**: which scalars resolve to a different type, or a different value, depending on which parser reads the file.
+This is the decode direction. It takes a source literal and evaluates its escape sequences into characters. Three sibling tools ask a related question about other shapes, and it is worth saying plainly how they differ. [unicode-codepoint-breakdown](https://github.com/0xelitesystem/unicode-codepoint-breakdown) emits the JavaScript, HTML and CSS escape **forms** for a character, which is the encode direction, and it operates on text that has already been decoded, so it cannot take a source literal at all. [json-precision-auditor](https://github.com/0xelitesystem/json-precision-auditor) asks the identical question about **number** literals: which literals change value when a parser reads them, including the ones that re-print byte for byte identical to what you pasted. [yaml-type-coercion-auditor](https://github.com/0xelitesystem/yaml-type-coercion-auditor) asks it about **YAML scalars**: which scalars resolve to a different type, or a different value, depending on which parser reads the file.
 
 ## Use
 
@@ -112,4 +112,4 @@ MIT. Copyright (c) 2026 RBL Industries LLC. See [LICENSE](LICENSE).
 
 - [json-precision-auditor](https://github.com/0xelitesystem/json-precision-auditor) the same question about number literals
 - [yaml-type-coercion-auditor](https://github.com/0xelitesystem/yaml-type-coercion-auditor) the same question about YAML scalars
-- [unicode-character-inspector](https://github.com/0xelitesystem/unicode-character-inspector) the encode direction, on text that is already decoded
+- [unicode-codepoint-breakdown](https://github.com/0xelitesystem/unicode-codepoint-breakdown) the encode direction, on text that is already decoded
