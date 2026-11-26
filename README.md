@@ -113,3 +113,7 @@ MIT. Copyright (c) 2026 RBL Industries LLC. See [LICENSE](LICENSE).
 - [json-precision-auditor](https://github.com/0xelitesystem/json-precision-auditor) the same question about number literals
 - [yaml-type-coercion-auditor](https://github.com/0xelitesystem/yaml-type-coercion-auditor) the same question about YAML scalars
 - [unicode-codepoint-breakdown](https://github.com/0xelitesystem/unicode-codepoint-breakdown) the encode direction, on text that is already decoded
+
+## More
+
+Part of a catalog of single-file browser tools and plain-language references, all MIT licensed and dependency-free: [0xelitesystem.github.io](https://0xelitesystem.github.io/). Built by [elitesystem.ai](https://elitesystem.ai).
